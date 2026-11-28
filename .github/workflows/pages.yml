@@ -1,0 +1,46 @@
+name: Deploy GitHub Pages
+
+# Runs only in the published lunatic repo (in the source repository
+# this file sits in a subfolder and is inert there). Publishes site/ —
+# a static, no-build explanation page — to GitHub Pages.
+# One-time: in the lunatic repo, set Settings → Pages → Source to
+# "GitHub Actions" (this workflow's configure step requests it).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # enablement: true asks GitHub to create the Pages site if it
+      # does not exist yet (the first deploy failed exactly there —
+      # configure-pages cannot find a Pages site that was never
+      # enabled). If the token cannot enable it, do it once by hand:
+      # repo Settings → Pages → Source → "GitHub Actions".
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

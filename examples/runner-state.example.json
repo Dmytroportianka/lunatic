@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-28T14:00:00.000Z",
+  "signals": [
+    {
+      "key": "buy:My Saved Strategy:AAPL",
+      "kind": "buy",
+      "ticker": "AAPL",
+      "label": "My Saved Strategy",
+      "detail": "ema8 gt ema21 = 192.4"
+    },
+    {
+      "key": "sell:SELL_CHECK_V1:NVDA:close_below_sma50",
+      "kind": "sell",
+      "ticker": "NVDA",
+      "label": "close_below_sma50",
+      "detail": "Close below SMA50 (close: 171.2; SMA50: 180.5)"
+    }
+  ]
+}

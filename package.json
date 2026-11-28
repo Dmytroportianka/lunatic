@@ -1,0 +1,24 @@
+{
+  "name": "lunatic",
+  "version": "0.1.0",
+  "description": "Lunatic — standalone deterministic stock-investigation tools for agent VMs (Claude / Muse): local MCP server over the user own provider subscription plus static TypeScript review pages and strategy builder. No hosted data or AI; the model never renders this UI, it only links to it.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "mcp": "bun run src/mcpIndex.ts",
+    "runner": "bun run scripts/lunatic-runner.ts",
+    "dev": "bun run --watch src/index.ts",
+    "test": "bun test",
+    "typecheck": "bun x tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.2",
+    "bun-types": "^1.3.14",
+    "typescript": "^5.6.3"
+  }
+}

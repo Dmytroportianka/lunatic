@@ -1,0 +1,17 @@
+# Lunatic reference runner — example cron schedule.
+# Install with: crontab -e
+# The runner itself is silent when there are no NEW signals. Send its
+# stdout to the agent host's scheduled run / log, not to a mailer.
+#
+# Every 30 minutes, Mon–Fri, 13:00–21:59 VM-local time (roughly the
+# US session plus after-hours drift; adjust to your market and VM):
+#
+# */30 13-21 * * 1-5 cd /path/to/lunatic && PATH=/usr/local/bin:/usr/bin:/bin bun run runner >> /tmp/lunatic-runner.log 2>&1
+#
+# Notes:
+# - The scheduler process must have the user's provider key in its
+#   environment (same env that starts the MCP server), because the
+#   runner may restart the servers. Source a private env file first
+#   if your scheduler does not inherit your shell env.
+# - Do not overlap cycles: the runner locks via
+#   .agent-vm-data/runner.lock and refuses concurrent runs.

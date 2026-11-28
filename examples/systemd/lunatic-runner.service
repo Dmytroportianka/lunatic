@@ -1,0 +1,12 @@
+[Unit]
+Description=Lunatic periodic runner (one deterministic check cycle)
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/path/to/lunatic
+# The scheduler needs the user's provider key, because the runner
+# may restart the MCP server. Point this at a private env file
+# (0600) owned by the user, outside the repo:
+EnvironmentFile=-%h/.config/lunatic/runner.env
+ExecStart=/usr/local/bin/bun run runner

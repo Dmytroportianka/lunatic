@@ -1,0 +1,19 @@
+{
+  "id": "SELL_CHECK_V1",
+  "name": "Lunatic Sell Check v1",
+  "version": 1,
+  "conditions": [
+    {
+      "id": "fcf_trend_declining",
+      "description": "FCF trend turns declining"
+    },
+    {
+      "id": "close_below_sma50",
+      "description": "Close below SMA50"
+    },
+    {
+      "id": "ema8_crosses_under_ema21",
+      "description": "EMA8 crosses under EMA21"
+    }
+  ]
+}

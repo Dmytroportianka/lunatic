@@ -1,0 +1,6 @@
+node_modules/
+.agent-vm-data/
+.env
+.env.*
+!.env.example
+*.log

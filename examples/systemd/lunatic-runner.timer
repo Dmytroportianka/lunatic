@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Lunatic periodic checks every 30 minutes while this VM is awake
+
+[Timer]
+OnCalendar=Mon..Fri 13,14,15,16,17,18,19,20,21:00,30
+Persistent=false
+Unit=lunatic-runner.service
+
+[Install]
+WantedBy=timers.target

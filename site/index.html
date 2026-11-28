@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunatic — stock tools for your own agent</title>
+<meta name="description" content="Lunatic gives your Muse/Claude agent deterministic stock-investigation tools and consistent review pages, running on your own VM with your own data subscription.">
+<style>
+  :root { --ink:#ffffff; --muted:#d4d4d4; --line:#2e2e2e; --paper:#f5f5f5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#000; }
+  /* The sky is the whole page, not a header band: star layers are
+     fixed to the viewport and stay behind every section as you
+     scroll; the content column just floats over them. */
+  body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(circle at 14% 28%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 34% 66%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 58% 18%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 76% 58%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 92% 34%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 24% 84%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 66% 88%, #fff 0 1px, transparent 1.6px); background-size:340px 160px, 430px 190px, 300px 150px, 470px 210px, 390px 170px, 520px 240px, 610px 260px; opacity:.85; }
+  main { position:relative; z-index:1; max-width:880px; margin:0 auto; padding:32px 20px 64px; background:transparent; }
+  header { position:relative; padding:56px 0 16px; }
+  .moon { position:absolute; top:34px; right:8px; width:92px; height:92px; border-radius:50%; background:#fff; box-shadow:0 0 0 10px rgba(255,255,255,.07), 0 0 70px rgba(255,255,255,.5); }
+  .moon::after { content:""; position:absolute; left:20px; top:18px; width:16px; height:16px; border-radius:50%; background:#d4d4d4; box-shadow:28px 30px 0 -3px #d4d4d4, 8px 52px 0 -5px #d4d4d4; }
+  h1 { position:relative; font-size:44px; margin:0 0 8px; letter-spacing:-.02em; max-width:620px; }
+  h1 span { color:var(--muted); font-weight:400; }
+  h2 { margin:36px 0 8px; font-size:22px; }
+  p, li { color:var(--ink); }
+  .muted { color:var(--muted); }
+  .lede { position:relative; font-size:19px; color:var(--muted); max-width:640px; }
+  .card { background:#0a0a0a; border:1px solid var(--line); border-radius:6px; padding:18px 20px; margin:14px 0; }
+  .warn { background:var(--paper); border-color:#fff; color:#000; }
+  .warn p, .warn li { color:#000; }
+  .warn .muted { color:#404040; }
+  code, pre { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:14px; }
+  pre { background:#0a0a0a; border:1px solid var(--line); border-radius:6px; padding:12px 14px; overflow-x:auto; }
+  a { color:#fff; text-underline-offset:3px; }
+  footer { border-top:1px solid var(--line); margin-top:48px; padding-top:16px; color:var(--muted); font-size:14px; }
+  .steps li { margin:8px 0; }
+  .agent-window { border:1px solid #f5f5f5; border-radius:8px; background:#050505; margin:16px 0; overflow:hidden; }
+  .agent-bar { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); padding:10px 14px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
+  .agent-bar .dot { width:10px; height:10px; border-radius:50%; border:1px solid #f5f5f5; }
+  .agent-bar .dot.fill { background:#f5f5f5; }
+  .agent-bar .session { margin-left:auto; color:var(--muted); }
+  .agent-body { padding:8px 16px 16px; }
+  .msg { margin:14px 0; max-width:92%; }
+  .msg .who { display:block; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; letter-spacing:.08em; color:var(--muted); margin-bottom:4px; }
+  .msg p { margin:4px 0; }
+  .msg.user { margin-left:auto; border:1px solid var(--line); border-radius:6px; padding:10px 12px; background:#111; }
+  .msg.agent { margin-right:auto; }
+  .tool { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin:8px 0; color:var(--muted); background:#000; overflow-x:auto; white-space:nowrap; }
+  .tool strong { color:#fff; font-weight:600; }
+  .mini-card { border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:8px 0; background:#0a0a0a; }
+  .mini-card p { margin:4px 0; }
+  .divider { border-top:1px dashed var(--line); margin:16px 0 4px; padding-top:8px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:var(--muted); }
+  figure.shot { margin:16px 0; }
+  figure.shot img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:6px; background:#000; }
+  figure.shot figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="moon" aria-hidden="true"></div>
+    <h1>Lunatic <span>— stock tools for your own agent</span></h1>
+    <p class="lede">Deterministic stock-investigation tools and review pages that run on <strong>your</strong> persistent agent VM, with <strong>your</strong> data subscription and <strong>your</strong> AI agent. Nothing runs on our servers — there is no “our servers” in the loop.</p>
+  </header>
+
+  <h2>What is it?</h2>
+  <div class="card">
+    <p>Lunatic is an open-source toolkit your coding agent (Meta Muse, Claude, or any MCP host) installs and runs locally:</p>
+    <ul>
+      <li>An <strong>MCP server</strong> that computes quotes, indicators (RSI, SMA/EMA, ATR), FCF trends, screens and generic-rule signals from <em>your</em> market-data provider (FMP first), with every value stamped with its source and date.</li>
+      <li>A <strong>strategy builder</strong>: your agent proposes a rule, deterministic code validates and evaluates it against your data, and your strategies are saved only on your VM.</li>
+      <li>A <strong>review UI</strong> of static TypeScript pages — tables and price/FCF charts rendered by pinned code, byte-identical for identical data. Your pages look the same after any model update; your agent links you to them instead of improvising tables or charts in chat.</li>
+    </ul>
+  </div>
+
+  <h2>How do I use it with Muse?</h2>
+  <ol class="steps">
+    <li><strong>Paste the repo link</strong> — <code>https://github.com/Dmytroportianka/lunatic</code> — into your Muse session on your persistent VM and say <em>“install this.”</em> Your agent clones it, installs dependencies, and starts the local servers.</li>
+    <li><strong>Set your own provider key</strong> in the VM environment (for example <code>FMP_API_KEY</code> from your own FMP subscription), <em>outside the chat</em>. Never paste a key into a conversation.</li>
+    <li><strong>Do the short onboarding.</strong> On your first session your agent will offer to learn your provider, the stocks you follow, how you want to track them, and what you want to measure. It will also help you come up with a strategy — proposing plain-language candidates, testing the one you choose, and saving it only if you approve. It's skippable, your answers stay on your VM, and you're only asked once; they become your agent's defaults afterwards.</li>
+    <li><strong>Just ask about stocks you're interested in</strong> — “how is NVDA”, “screen these tickers for FCF inflection”, “build me a strategy that buys oversold quality names”. Your agent calls the tools, gives you a short factual summary, and links to the consistent review page (ticker page with charts, screen, signals, strategy builder) showing the same numbers.</li>
+    <li><strong>Review on the pages, decide yourself.</strong> The chat is prose; the pages are the record — same layout, same numbers, every model version.</li>
+  </ol>
+  <pre>git clone git@github.com:Dmytroportianka/lunatic.git
+cd lunatic &amp;&amp; bun install
+export FMP_API_KEY="your-own-subscription-key"   # outside any chat
+bun run mcp &amp;   # tools  → http://127.0.0.1:3007/mcp
+bun run start &amp; # pages  → http://127.0.0.1:3008</pre>
+
+  <h2>See it in a Muse session</h2>
+  <p class="muted"><strong>Imaginary example.</strong> This is an invented conversation to show the workflow — not a real user, recommendation, or market call. Names, prices, and headlines below are illustrative only.</p>
+  <div class="agent-window" role="img" aria-label="Imaginary example conversation between a user and a Muse agent using Lunatic">
+    <div class="agent-bar"><span class="dot fill"></span><span class="dot"></span><span class="dot"></span><span>MUSE · agent window</span><span class="session">Lunatic · local VM</span></div>
+    <div class="agent-body">
+      <div class="msg user"><span class="who">USER</span><p>I just bought 10 NVDA at $172. Can you keep track of it?</p></div>
+      <div class="msg agent"><span class="who">MUSE</span>
+        <div class="tool"><strong>record_buy</strong> · NVDA · 10 shares · $172.00 → stored in Lunatic portfolio</div>
+        <p>Stored. Lunatic only recorded the purchase you completed elsewhere — it processed no financial operation.</p>
+        <p>Before we finish: do you already have an investment thesis for NVDA, or should I propose one so we have a point for when to notify you about selling?</p>
+      </div>
+      <div class="msg user"><span class="who">USER</span><p>I don't really have one. I just think AI demand keeps growing.</p></div>
+      <div class="msg agent"><span class="who">MUSE</span>
+        <div class="tool"><strong>evaluate_ticker</strong> · <strong>show_sector_hype</strong> · <strong>get_news_dynamics</strong></div>
+        <p>Here is a proposed thesis. It is not yours until you agree:</p>
+        <div class="mini-card">
+          <p><strong>Claim:</strong> NVDA keeps benefiting while AI infrastructure demand and its ecosystem lead hold.</p>
+          <p><strong>Sell reference points:</strong> FCF trend turns declining · close below SMA50 · news dynamics turn negative after a strong run.</p>
+          <p><strong>Would soften it:</strong> rivals repeatedly win the headline launches, or sector hype cools while NVDA lags.</p>
+        </div>
+        <p>Agree, edit, or reject?</p>
+      </div>
+      <div class="msg user"><span class="who">USER</span><p>Agree. Warn me if it closes below the SMA50 or the news turns bad.</p></div>
+      <div class="msg agent"><span class="who">MUSE</span>
+        <div class="tool"><strong>save_thesis</strong> → thesis-1 · <strong>set_sell_reasons</strong> → close_below_sma50, news_turns_negative · linked to position</div>
+        <p>Saved and linked to your stored position. I will only raise it when one of those points newly triggers — and I will show the price, your P&amp;L, the indicators, and the latest news dynamics, not just say “sell.”</p>
+      </div>
+      <div class="msg user"><span class="who">USER</span><p>Can you backtest buying oversold names on my watchlist too?</p></div>
+      <div class="msg agent"><span class="who">MUSE</span>
+        <div class="tool"><strong>backtest_strategy</strong> · watchlist · enter next open · stop −5% · target +3R</div>
+        <p>Done — the widget has the equity curve, every transaction, win rate, and max drawdown. Past replay only; it does not promise the next trade.</p>
+        <figure class="shot"><img src="assets/backtest-widget.png" width="1100" height="1500" loading="lazy" decoding="async" alt="Real screenshot of the Lunatic backtest widget for MU showing metric cards, an equity curve in R with a drawdown, and a transactions table with losing trades"><figcaption>Real screenshot of the actual backtest widget: MU (Micron) over its real last year of market history — 36% win rate and a 5R drawdown included.</figcaption></figure>
+      </div>
+      <div class="divider">TWO WEEKS LATER · SCHEDULED LOCAL CHECK</div>
+      <div class="msg agent"><span class="who">MUSE · PERIODIC CHECK</span>
+        <p><strong>New sell-reference point for NVDA:</strong> it closed below its SMA50. You hold 10 shares at a $172.00 average; the alert includes the current price and P&amp;L, RSI/EMA/ATR, and whether the latest news is improving or turning negative — so you can decide with context. Lunatic sent nothing itself; this scheduled agent run is delivering the local runner's output.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Real pages, not mock-ups</h2>
+  <p>The screenshots on this page are captured from the actual Lunatic UI and widgets running locally, against real market history for MU (Micron Technology) — price history via Yahoo Finance, annual FCF/share derived from Nasdaq statement tables and SEC EDGAR share counts, captured 2026-11-27. A volatile cyclical was chosen on purpose: the run-up, the halving, the losing trades and the drawdown are all real. Historical data only — not a recommendation.</p>
+  <figure class="shot"><img src="assets/ticker-page.png" width="1100" height="1500" loading="lazy" decoding="async" alt="Real screenshot of the Lunatic ticker page for MU showing a price chart below its moving averages and an FCF per share chart"><figcaption>Ticker review page: price chart, FCF-per-share chart, and the computed indicator panel — the same deterministic rendering the agent links to in chat.</figcaption></figure>
+
+  <h2>What it is not</h2>
+  <div class="card">
+    <ul>
+      <li>Not a hosted service, data provider, or AI. No accounts, no our-side market data, no our-side analysis or “AI picks”.</li>
+      <li>Not investment, financial, tax, or legal advice, and not a recommendation to buy or sell anything.</li>
+      <li>Not a broker: it cannot place trades, and nothing in it should be treated as a signal to act without your own verification.</li>
+    </ul>
+  </div>
+
+  <h2>Your responsibility — read this</h2>
+  <div class="card warn">
+    <p><strong>You, the user, are solely responsible for how you use this software and for every decision you make with it.</strong> By installing and running Lunatic you accept that:</p>
+    <ul>
+      <li>You provide your own market-data subscription and key, and you are responsible for complying with your provider's terms, for the security of your key on your VM, and for any costs your provider charges.</li>
+      <li>The AI interpreting the results is your own agent under your control. Tool output can be delayed, incomplete, or wrong (providers err; markets move). Verify anything important against primary sources before acting.</li>
+      <li>Any investment or trading decision, and its outcome — profit or loss — is yours alone. The authors and contributors provide this software “as is”, without warranty of any kind, and accept no liability for your use of it, to the maximum extent permitted by law.</li>
+      <li>Saved strategies and watchlists live on your VM. Back them up or lose them; nobody else has a copy.</li>
+    </ul>
+    <p class="muted">If you do not accept this, do not install or use the software.</p>
+  </div>
+
+  <h2>Privacy</h2>
+  <p>Everything runs on your VM: your provider key, your saved strategies, your questions. Lunatic phones home to nobody. The only outbound calls are to the market-data provider <em>you</em> configured, with <em>your</em> key.</p>
+
+  <footer>
+    <p><a href="https://github.com/Dmytroportianka/lunatic">github.com/Dmytroportianka/lunatic</a> · Install and agent contract live in the repo's README.md and SKILL.md · Not investment advice.</p>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "strategyName": "My Saved Strategy",
+  "tickers": ["AAPL", "NVDA"],
+  "mcpUrl": "http://127.0.0.1:3007",
+  "uiUrl": "http://127.0.0.1:3008",
+  "stateFile": ".agent-vm-data/runner-state.json"
+}

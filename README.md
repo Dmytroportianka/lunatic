@@ -58,6 +58,14 @@ Then just ask about stocks you're interested in — “how is NVDA”,
 that…”. Your agent answers with tool facts and links you to the page
 that shows the same numbers with charts.
 
+## Start here
+
+- **New to Lunatic?** Follow the [Quickstart](docs/QUICKSTART.md):
+  look around in demo mode with no key (Path A), then switch to
+  your own data subscription (Path B).
+- **Demo mode design:** [docs/DEMO_MODE.md](docs/DEMO_MODE.md) —
+  how the no-key, recorded-data mode must behave.
+
 ## Manual install
 
 ```bash

@@ -71,6 +71,20 @@ describe('GitHub Pages site (site/index.html)', () => {
     expect(existsSync(new URL('../site/index.html', import.meta.url))).toBe(true)
   })
 
+  test('stranger-ready docs exist and are linked from the README', () => {
+    const quickstart = readFileSync(new URL('../docs/QUICKSTART.md', import.meta.url), 'utf-8')
+    const demoSpec = readFileSync(new URL('../docs/DEMO_MODE.md', import.meta.url), 'utf-8')
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf-8')
+    expect(readme).toContain('docs/QUICKSTART.md')
+    expect(readme).toContain('docs/DEMO_MODE.md')
+    expect(quickstart).toContain('Path A')
+    expect(quickstart).toContain('DATA_PROVIDER=fixture')
+    expect(quickstart).toContain('never executes trades')
+    expect(demoSpec).toContain('Demo data is always labelled')
+    expect(demoSpec).toContain('No suggested strategies, in demo or out of it')
+    expect(demoSpec).toContain('.agent-vm-data-demo/')
+  })
+
   test('README links the GitHub Pages site', () => {
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf-8')
     expect(readme).toContain('https://dmytroportianka.github.io/lunatic/')

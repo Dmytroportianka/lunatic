@@ -7,7 +7,8 @@ import { FixtureProvider } from '../src/fixtureProvider'
 import { FmpProvider } from '../src/fmpProvider'
 import { runGetInsiderActivity } from '../src/insiderTools'
 import { MacroHistoryStore, DEFAULT_MACRO_GATE_CONFIG } from '../src/macroHistoryStore'
-import { computeMacroState } from '../src/macroState'
+import { parseToolResult } from '../src/mcpClient'
+import { computeMacroState, runRecordMacroSnapshot } from '../src/macroState'
 import { detectNewsFlags } from '../src/newsFlags'
 import { ProviderError, type InsiderTrade, type ProviderNewsItem } from '../src/providers'
 import { mergeVetoes } from '../src/runnerState'
@@ -45,6 +46,24 @@ describe('macro gate (Phase 2)', () => {
     ]), DEFAULT_MACRO_GATE_CONFIG, 'test', 'fixture')
     expect(caution.gate).toBe('caution')
     expect(caution.curve.inverted).toBe(true)
+  })
+
+  test('record_macro_snapshot has a client contract and accumulates history', async () => {
+    // Regression: record_macro_snapshot was registered on the MCP
+    // server but missing from the client toolSchemas, so the
+    // runner's call threw on payload validation, was swallowed by
+    // its catch, and the store stayed at zero snapshots forever.
+    const parsed = parseToolResult('record_macro_snapshot', {
+      content: [{ type: 'text', text: JSON.stringify({ recorded: true, date: '2026-02-03', snapshots_stored: 1 }) }],
+    })
+    expect(parsed.snapshots_stored).toBe(1)
+
+    const store = new MacroHistoryStore(null)
+    await runRecordMacroSnapshot({}, store, new FixtureProvider(), new Date('2026-02-03T00:00:00Z'))
+    await runRecordMacroSnapshot({}, store, new FixtureProvider(), new Date('2026-02-04T00:00:00Z'))
+    expect(store.list()).toHaveLength(2)
+    const state = computeMacroState(store, DEFAULT_MACRO_GATE_CONFIG, 'test', 'fixture')
+    expect(state.gate).not.toBe('unavailable')
   })
 
   test('history persists one snapshot per day on disk', () => {

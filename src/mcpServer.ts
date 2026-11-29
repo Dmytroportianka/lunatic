@@ -234,7 +234,6 @@ export function buildMcpServer(provider: MarketDataProvider, store: StrategyStor
       universe: z.boolean().optional().describe('run across the full provider universe instead of named tickers'),
       universe_limit: z.number().int().min(1).max(500).default(100).describe('max universe symbols'),
       max_hold_days: z.number().int().min(1).max(250).default(20),
-      stop_loss_pct: z.number().min(0.5).max(25).default(5),
       cost_bps: z.number().min(0).max(100).default(0),
     },
     annotations: readonlyAnnotations,
@@ -243,7 +242,7 @@ export function buildMcpServer(provider: MarketDataProvider, store: StrategyStor
       const payload = await runBacktest({
         strategy: args.strategy, tickers: args.tickers,
         universe: args.universe, universeLimit: args.universe_limit,
-        maxHoldDays: args.max_hold_days, stopLossPct: args.stop_loss_pct, costBps: args.cost_bps,
+        maxHoldDays: args.max_hold_days, costBps: args.cost_bps,
       }, provider)
       return widgetResult(payload, payload)
     } catch (err) {

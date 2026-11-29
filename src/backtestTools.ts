@@ -53,7 +53,6 @@ export interface BacktestArgs {
   universe?: boolean
   universeLimit?: number
   maxHoldDays?: number
-  stopLossPct?: number
   costBps?: number
 }
 
@@ -99,14 +98,14 @@ export async function runBacktest(args: BacktestArgs, provider: MarketDataProvid
     allTrades.push(...runBacktestForTicker(
       { ticker, candles, fcfHistory: fundamentals.fcfPerShareRecent },
       entryRule,
-      { maxHoldDays: args.maxHoldDays ?? 20, stopLossPct: args.stopLossPct ?? 5, costBps: args.costBps ?? 0 },
+      { maxHoldDays: args.maxHoldDays ?? 20, costBps: args.costBps ?? 0 },
     ))
   }
 
   const { metrics, equityCurve } = computeMetrics(allTrades)
   const sortedTrades = [...allTrades].sort((a, b) => a.exitDate.localeCompare(b.exitDate) || a.ticker.localeCompare(b.ticker))
   const widgetKey = mode === 'universe' ? 'universe' : tickers.join(',')
-  const assumptions = `Signal at close, enter next open; stop = entry -${args.stopLossPct ?? 5}%, target = entry +3R; stop wins same-day ties; one position per ticker; costs ${args.costBps ?? 0} bps per side; results aggregated in equal-risk R per trade (not a capital portfolio simulation).${usesFcf ? ' FCF point-in-time approximated by statement dates; filing lag not modelled.' : ''}`
+  const assumptions = `Signal at close, enter next open; stop = entry -2x ATR14 at the signal bar, target = entry +3R (shared computeLevels rule — same as the live candidate packet); stop wins same-day ties; one position per ticker; costs ${args.costBps ?? 0} bps per side; results aggregated in equal-risk R per trade (not a capital portfolio simulation).${usesFcf ? ' FCF point-in-time approximated by statement dates; filing lag not modelled.' : ''}`
   return {
     agent_summary: `Backtest "${strategyName}" over ${tickers.length} ticker(s) (${mode}) from ${provider.name}: ${metrics.trades} trade(s), win rate ${metrics.winRatePct ?? 'n/a'}%, expectancy ${metrics.expectancyR ?? 'n/a'}R, total ${metrics.totalR}R, max drawdown ${metrics.maxDrawdownR}R${metrics.maxDrawdownPctOfPeak !== null ? ` (${metrics.maxDrawdownPctOfPeak}% of peak)` : ''}, avg hold ${metrics.avgHoldDays ?? 'n/a'}d. Past replay on the user's data — not a promise. Widget: ui://lunatic/backtest/${encodeURIComponent(strategyName)}/${widgetKey}.`,
     mode,

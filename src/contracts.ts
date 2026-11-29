@@ -23,6 +23,7 @@ import {
   evaluateToolPayloadSchema,
   indicatorsPayloadSchema,
   macroPayloadSchema,
+  quotePayloadSchema,
   screenToolPayloadSchema,
 } from './mcpTools'
 import {
@@ -52,7 +53,7 @@ import { backtestPayloadSchema } from './backtestTools'
 import { sellCheckPayloadSchema } from './sellCheck'
 import { newsDynamicsPayloadSchema, portfolioPayloadSchema, positionAlertsPayloadSchema, recordBuyPayloadSchema, recordSalePayloadSchema, sellPlanPayloadSchema } from './portfolioTools'
 import { listThesesPayloadSchema, saveThesisPayloadSchema, thesisAssessmentPayloadSchema } from './thesisTools'
-import { macroStatePayloadSchema } from './macroState'
+import { macroStatePayloadSchema, recordMacroSnapshotPayloadSchema } from './macroState'
 import { insiderPayloadSchema } from './insiderTools'
 import { candidatePacketSchema, clearVetoPayloadSchema } from './candidatePacket'
 
@@ -68,7 +69,7 @@ export {
   listThesesPayloadSchema, saveThesisPayloadSchema, thesisAssessmentPayloadSchema,
   type ListThesesPayload, type SaveThesisPayload, type ThesisAssessmentPayload,
 } from './thesisTools'
-export { macroStatePayloadSchema, type MacroStatePayload } from './macroState'
+export { macroStatePayloadSchema, recordMacroSnapshotPayloadSchema, type MacroStatePayload, type RecordMacroSnapshotPayload } from './macroState'
 export { insiderPayloadSchema, type InsiderPayload } from './insiderTools'
 export { candidatePacketSchema, clearVetoPayloadSchema, type CandidatePacket } from './candidatePacket'
 
@@ -92,6 +93,8 @@ export const toolSchemas = {
   record_thesis_assessment: thesisAssessmentPayloadSchema,
   retire_thesis: thesisAssessmentPayloadSchema,
   get_macro_state: macroStatePayloadSchema,
+  record_macro_snapshot: recordMacroSnapshotPayloadSchema,
+  get_quote: quotePayloadSchema,
   get_insider_activity: insiderPayloadSchema,
   get_candidate_packet: candidatePacketSchema,
   clear_veto: clearVetoPayloadSchema,

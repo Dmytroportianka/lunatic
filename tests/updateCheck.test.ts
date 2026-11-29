@@ -19,8 +19,12 @@ describe('periodic update checker', () => {
     const source = join(base, 'source')
     const clone = join(base, 'clone')
 
-    git(base, 'init', '--bare', remote)
-    git(base, 'init', source)
+    // Pin the branch name: the host's init.defaultBranch differs
+    // between machines (main vs master), and a bare repo whose HEAD
+    // points at a nonexistent branch makes the clone empty — the
+    // checker then reports UP_TO_DATE for the wrong reason.
+    git(base, 'init', '--bare', '--initial-branch=main', remote)
+    git(base, 'init', '--initial-branch=main', source)
     git(source, 'config', 'user.name', 'Lunatic Test')
     git(source, 'config', 'user.email', 'test@example.invalid')
     writeFileSync(join(source, 'version.txt'), 'one\n')

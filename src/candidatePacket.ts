@@ -5,6 +5,7 @@ import { MacroHistoryStore, loadMacroGateConfig, type MacroGateConfig } from './
 import { runGetInsiderActivity, type InsiderPayload } from './insiderTools'
 import { runGetNewsDynamics } from './portfolioTools'
 import type { MarketDataProvider } from './providers'
+import { computeLevels } from './levels'
 import { evaluateStrategy, validateStrategy } from './strategy'
 
 export const clearVetoPayloadSchema = z.object({
@@ -147,9 +148,9 @@ async function finishPacket(args: {
   ])
   const macro = computeMacroState(args.macroStore, args.gateConfig, args.gateConfigSource, provider.name)
   const price = evaluation.price
-  const atr = indicators.values.atr14 ?? null
-  const stop = price !== null && atr !== null ? Math.round((price - 2 * atr) * 100) / 100 : null
-  const target = price !== null && stop !== null ? Math.round((price + 3 * (price - stop)) * 100) / 100 : null
+  const levels = computeLevels(price, indicators.values.atr14 ?? null)
+  const stop = levels?.stop ?? null
+  const target = levels?.target ?? null
   const vetoes = computeVetoes({
     macro,
     newsFlags: news.flags.flags,

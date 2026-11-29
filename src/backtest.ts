@@ -1,10 +1,10 @@
 import { atrSeries, emaSeries, rsiSeries, smaSeries } from './indicators'
+import { computeLevels } from './levels'
 import type { Candle } from './providers'
 import { type AstNode, type EvaluationContext, type Strategy, classifyFcfTrendSafe, evaluateStrategy } from './strategy'
 
 export interface BacktestOptions {
   maxHoldDays?: number
-  stopLossPct?: number
   costBps?: number
 }
 
@@ -86,7 +86,9 @@ function contextsFor(input: TickerBacktestInput): EvaluationContext[] {
 /**
  * Deterministic long-only replay. Signal at close of day T (strategy
  * matched using only data up to T) → enter at open of T+1. While in
- * a position: stop = entry − stopLossPct%, target = entry + 3×risk;
+ * a position: levels come from the shared computeLevels rule (stop
+ * = entry − 2×ATR14 at the signal bar, target = entry + 3×risk) —
+ * the same implementation the live candidate packet uses;
  * if one candle touches both, the STOP wins (conservative). Exit
  * also on condition turning false (at that close) or maxHoldDays.
  * One position per ticker at a time. Costs: costBps applied against
@@ -99,7 +101,6 @@ export function runBacktestForTicker(
   options: BacktestOptions = {},
 ): Trade[] {
   const maxHoldDays = options.maxHoldDays ?? 20
-  const stopLossPct = options.stopLossPct ?? 5
   const costBps = options.costBps ?? 0
   const candles = input.candles
   const contexts = entryRule.kind === 'strategy' ? contextsFor(input) : []
@@ -116,10 +117,11 @@ export function runBacktestForTicker(
     const entryCandle = candles[i + 1] as Candle
     const entryRaw = entryCandle.open
     const entry = entryRaw * (1 + costBps / 10_000)
-    const stop = entry * (1 - stopLossPct / 100)
-    const risk = entry - stop
-    if (risk <= 0) { i++; continue }
-    const target = entry + 3 * risk
+    // ATR14 as of the signal bar (data ≤ T only — no look-ahead).
+    // No ATR, no trade: never fall back to a different stop rule.
+    const levels = computeLevels(entry, (contexts[i] as EvaluationContext).indicators.atr14 ?? null)
+    if (levels === null) { i++; continue }
+    const { stop, target, risk } = levels
 
     let exitDate = candles[candles.length - 1]?.date ?? entryCandle.date
     let exitRaw = candles[candles.length - 1]?.close ?? entryRaw

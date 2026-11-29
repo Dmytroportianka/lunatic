@@ -172,8 +172,13 @@ try {
   if (strategy.description !== undefined) strategyArg.description = strategy.description
 
   // Append today's macro snapshot (one per run day) so the gate
-  // has a series. Unavailable macro never blocks the cycle.
-  await caller('record_macro_snapshot', {}).catch(() => null)
+  // has a series. Unavailable macro never blocks the cycle, but a
+  // failure is logged — a silent catch here is how the gate stayed
+  // at zero snapshots while every cycle reported success.
+  await caller('record_macro_snapshot', {}).catch((err: unknown) => {
+    console.error(`[lunatic-runner] record_macro_snapshot failed (gate history not updated): ${err instanceof Error ? err.message : String(err)}`)
+    return null
+  })
   const macroState = await caller('get_macro_state', {}).catch(() => null)
 
   // Per-ticker evaluation with built-in pacing and coverage:

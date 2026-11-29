@@ -375,8 +375,10 @@ would that strategy have done across the market?”):
    to their saved tickers when they don't say.
 2. Call `backtest_strategy` with their saved strategy (validate
    it first). There are no built-in or suggested strategies.
-   Defaults are fine unless they object: 5% stop,
-   3R target, 20-day max hold, costs 0 bps — always quote the
+   Stop/target always come from the shared levels rule
+   (stop = entry − 2×ATR14, target = entry + 3R — the same
+   numbers the candidate packet quotes). Defaults: 20-day
+   max hold, costs 0 bps — always quote the
    tool's stated assumptions with the results.
 3. Present the widget (`ui://lunatic/backtest/…`, page fallback
    `/widget/backtest?strategy=…&tickers=…`) and quote the computed

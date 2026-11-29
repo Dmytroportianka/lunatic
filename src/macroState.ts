@@ -92,6 +92,13 @@ export function computeMacroState(store: MacroHistoryStore, config: MacroGateCon
   }
 }
 
+export const recordMacroSnapshotPayloadSchema = z.object({
+  recorded: z.literal(true),
+  date: z.string(),
+  snapshots_stored: z.number(),
+})
+export type RecordMacroSnapshotPayload = z.infer<typeof recordMacroSnapshotPayloadSchema>
+
 export async function runRecordMacroSnapshot(_args: Record<string, never>, store: MacroHistoryStore, provider: MarketDataProvider, now: Date = new Date()): Promise<{ date: string; snapshots: number }> {
   const snapshot = await runGetMacroSnapshot({}, provider)
   const date = now.toISOString().slice(0, 10)

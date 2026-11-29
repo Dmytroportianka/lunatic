@@ -28,7 +28,7 @@ describe('backtest engine', () => {
     const trades = runBacktestForTicker(
       { ticker: 'TST', candles: risingCandles(40), fcfHistory: [] },
       { kind: 'strategy', strategy: alwaysTrue },
-      { maxHoldDays: 5, stopLossPct: 50 },
+      { maxHoldDays: 5 },
     )
     expect(trades.length).toBeGreaterThan(0)
     const first = trades[0]
@@ -45,7 +45,7 @@ describe('backtest engine', () => {
     const trades = runBacktestForTicker(
       { ticker: 'TST', candles, fcfHistory: [] },
       { kind: 'strategy', strategy: alwaysTrue },
-      { maxHoldDays: 20, stopLossPct: 5 },
+      { maxHoldDays: 20 },
     )
     expect(trades.length).toBeGreaterThan(0)
     expect(trades.some((t) => t.exitReason === 'stop')).toBe(true)
